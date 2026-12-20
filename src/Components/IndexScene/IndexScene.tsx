@@ -14,6 +14,7 @@ import {
   AdHocFilterWithLabels,
   CustomVariable,
   DataSourceVariable,
+  NewSceneObjectAddedEvent,
   SceneComponentProps,
   SceneFlexItem,
   SceneFlexLayout,
@@ -419,9 +420,7 @@ export class IndexScene extends SceneObjectBase<IndexSceneState> {
   private async getDefaultLabelsAndSetContentScene() {
     // No need for fetching default labels when embedded or in service details
     if (this.state.embedded || this.userInServiceSelection() === false || isDefaultLabelsSupported() === false) {
-      this.setState({
-        contentScene: this.getContentScene(),
-      });
+      this.setContentScene(this.getContentScene());
       return;
     }
 
@@ -436,11 +435,20 @@ export class IndexScene extends SceneObjectBase<IndexSceneState> {
 
     const dsUID = getDataSourceVariable(this).getValue().toString();
 
-    this.setState({
-      contentScene: new ServiceSelectionScene({
+    this.setContentScene(
+      new ServiceSelectionScene({
         initialLabel: defaultLabelSettings ? defaultLabelSettings[dsUID]?.[0]?.label : undefined,
-      }),
-    });
+      })
+    );
+  }
+
+  private setContentScene(contentScene: ServiceScene | ServiceSelectionScene) {
+    this.setState({ contentScene });
+
+    // The selection scene can be created after the URL was first synced, so ask scenes to apply the URL to its variables
+    if (contentScene instanceof ServiceSelectionScene) {
+      this.publishEvent(new NewSceneObjectAddedEvent(contentScene), true);
+    }
   }
 
   public currentFiltersMatchReference() {

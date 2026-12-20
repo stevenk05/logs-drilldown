@@ -145,6 +145,19 @@ test.describe('explore services page', () => {
       await expect(page.getByText('mimir-ingester').nth(1)).not.toBeVisible();
     });
 
+    test('should restore the service search from the URL on reload', async ({ page }) => {
+      await explorePage.gotoServices();
+      await explorePage.servicesSearch.click();
+      await explorePage.servicesSearch.pressSequentially('ngin');
+      await page.getByRole('option').filter({ hasText: E2EComboboxStrings.customValueOptionHasText }).first().click();
+      await expect(page).toHaveURL(/var-primary_label=.*ngin/);
+
+      await page.reload();
+
+      await expect(explorePage.servicesSearch).toHaveValue('ngin');
+      await expect(page.getByText(/of 3$/).first()).toBeVisible();
+    });
+
     test('should filter service labels on exact search', async ({ page }) => {
       await explorePage.gotoServices();
       await explorePage.servicesSearch.click();

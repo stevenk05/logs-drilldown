@@ -725,6 +725,8 @@ export class ServiceSelectionScene extends SceneObjectBase<ServiceSelectionScene
   private onActivate() {
     this.fixRequiredUrlParams();
 
+    this.syncSearchFromPrimaryLabel();
+
     // Sync initial state from primary labels to local replica
     this.syncVariables();
 
@@ -753,6 +755,18 @@ export class ServiceSelectionScene extends SceneObjectBase<ServiceSelectionScene
     this.subscribeToAggregatedMetricToggle();
 
     this.subscribeToAggregatedMetricVariable();
+  }
+
+  // Only the primary label filter is URL-synced, so mirror its value into the search input
+  private syncSearchFromPrimaryLabel() {
+    const filterValue = getServiceSelectionPrimaryLabel(this).state.filters[0]?.value;
+    const searchVar = getServiceSelectionSearchVariable(this);
+    if (filterValue && filterValue !== searchVar.state.value) {
+      searchVar.setState({
+        label: filterValue === '.+' ? '' : unwrapWildcardSearch(filterValue),
+        value: filterValue,
+      });
+    }
   }
 
   private runVolumeOnActivate() {
@@ -804,6 +818,7 @@ export class ServiceSelectionScene extends SceneObjectBase<ServiceSelectionScene
         if (newState.filterExpression !== prevState.filterExpression) {
           const newKey = newState.filters[0].key;
           this.addLabelChangeToBrowserHistory(newKey);
+          this.syncSearchFromPrimaryLabel();
           // Need to tear down volume query runner to select other labels, as we need the selected tab to parse the volume response
           const { needsSync } = this.doVariablesNeedSync();
           if (needsSync) {
